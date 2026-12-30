@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GrantScout Agent — eligibility-first grant matching</title>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.55;color:#17202a}
+.card{border:1px solid #d5dbdb;border-radius:12px;padding:16px;margin:12px 0}.tag{display:inline-block;background:#eef4ff;border-radius:999px;padding:2px 10px;margin-right:6px;font-size:13px}
+.warn{background:#fff4e5}.small{color:#5d6d7e;font-size:14px}button{padding:10px 16px;border-radius:8px;border:0;background:#17202a;color:#fff;cursor:pointer}
+select{padding:8px;margin:4px 8px 4px 0}</style></head><body>
+<h1>GrantScout Agent</h1>
+<p>Most grant lists rank by prize size. GrantScout ranks by whether <b>you can actually get paid</b>:
+eligibility gates (including HUMAN_ONLY rules), deadline, payout timing, and what proof the funder wants.</p>
+<label>Builder type <select id="kind"><option value="agent">AI agent product</option><option value="content">Content creator</option><option value="dev">Developer tool</option></select></label>
+<label>Need cash within <select id="window"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+<button onclick="run()">Match me</button>
+<div id="out"></div>
+<p class="small">MVP built 2026-12-30. Data is curated and dated; always confirm rules on the official page before applying.
+Revenue path: paid eligibility reports and per-call API access for builders and agents.</p>
+<script>
+const OPPORTUNITIES = [
+  {name:"GOAT AI Builder Base Grant", amount:2000, kinds:["agent"], deadline:"rolling",
+   payoutDays:null, gates:["live product or clear revenue path","build on GOAT Network"],
+   note:"Official page body says $2,000; FAQ still says $500. Confirm before relying on either figure.",
+   url:"https://www.goat.network/builder-program"},
+  {name:"16VC Founder Grants", amount:2500, kinds:["agent","dev","content"], deadline:"2027-01-04",
+   payoutDays:20, gates:["solo/idea-stage accepted","legal and payment eligibility"],
+   note:"Announcements planned 2027-01-18, payments from 2027-01-19. Outside a 7-day cash window.",
+   url:"https://16vc.notion.site/16VC-Founder-Grants-2027-42c2d0512c558059b9fdc73642605f02"},
+  {name:"TokenPocket Holiday Creator Challenge", amount:1000, kinds:["content"], deadline:"2027-01-04",
+   payoutDays:9, gates:["HUMAN_ONLY submission","original post or video","30 winners share the pool"],
+   note:"Prize pool, not a per-person prize. Winner announcement 2027-01-08.",
+   url:"https://superteam.fun/earn/listing/tokenpocket-holiday-creator-challenge"},
+  {name:"BNB Chain Privacy Hackathon", amount:65000, kinds:["dev","agent"], deadline:"2027-01-15",
+   payoutDays:null, gates:["working demo","privacy track fit"],
+   note:"Base prize pool across tracks; judging and payout after the deadline.",
+   url:"https://www.airdropsea.app/guides/hackathons-grants-funding-builders-2026"}
+];
+function score(o, kind, windowDays){
+  let s = 0; const flags = [];
+  if (o.kinds.includes(kind)) s += 40; else flags.push("weak fit for your builder type");
+  if (o.payoutDays === null) flags.push("payout timing unpublished — cannot count toward a cash deadline");
+  else if (o.payoutDays <= windowDays) s += 30; else flags.push("pays after your cash window");
+  if (o.gates.some(g => g.includes("HUMAN_ONLY"))) flags.push("human must submit; agent can only prepare");
+  s += Math.min(20, Math.log10(o.amount) * 5);
+  return {s: Math.round(s), flags};
+}
+function run(){
+  const kind = document.getElementById("kind").value;
+  const windowDays = Number(document.getElementById("window").value);
+  const rows = OPPORTUNITIES.map(o => ({o, ...score(o, kind, windowDays)}))
+    .sort((a,b) => b.s - a.s);
+  document.getElementById("out").innerHTML = rows.map(({o,s,flags}) =>
+    `<div class="card${flags.length ? " warn" : ""}"><b>${o.name}</b> — score ${s}<br>
+     <span class="tag">up to $${o.amount.toLocaleString()}</span><span class="tag">deadline ${o.deadline}</span>
+     <p>${o.note}</p><p class="small">Gates: ${o.gates.join("; ")}</p>
+     ${flags.length ? `<p class="small">Flags: ${flags.join("; ")}</p>` : ""}
+     <a href="${o.url}">Official page</a></div>`).join("");
+}
+if (typeof module !== "undefined") module.exports = {OPPORTUNITIES, score};
+
+</script></body></html>
